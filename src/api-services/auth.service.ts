@@ -160,6 +160,22 @@ const acceptInvite = async (invitationToken: string): Promise<any> => {
   return bookiesAxiosInstance(config);
 };
 
+// 🔸 Set an invited staff member's password (no auth; the token authorizes it)
+// POST /auth/staff/set-password/
+export interface SetStaffPasswordBody {
+  /** The `resetToken` from the invite link. */
+  password_token: string;
+  new_password: string;
+  confirm_password: string;
+}
+
+export const setStaffPassword = async (
+  data: SetStaffPasswordBody
+): Promise<any> => {
+  const config = getConfig(`/auth/staff/set-password/`, "POST", undefined, data);
+  return bookiesAxiosInstance(config);
+};
+
 // 🔸 Get current authenticated user
 const getMe = async (token: string): Promise<any> => {
   const config = getConfig(`/auth/me/`, "GET", token);

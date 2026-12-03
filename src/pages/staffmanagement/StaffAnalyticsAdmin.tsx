@@ -5,12 +5,11 @@ import React, { useState, useEffect, useCallback } from "react";
 import {
   getAuditSummary,
   getStaffReports,
-  getStaffActivity,
   AuditSummary,
   StaffReportItem,
-  StaffActivityItem,
-  ActionType,
 } from "@/api-services/staffService";
+import formatPrice from "@/utils/formatPrice";
+import { formatCount, formatDecimal } from "@/utils/formatNumber";
 import { getShiftLogs, ShiftLog } from "@/api-services/shift.service";
 import { useAuth } from "@/contexts/AuthContext";
 import { getAllStaff, StaffMember } from "@/api-services/auth.service";
@@ -29,19 +28,16 @@ export const StaffIntelligenceAnalytics: React.FC = () => {
   // State for metrics & list data
   const [summary, setSummary] = useState<AuditSummary | null>(null);
   const [reports, setReports] = useState<StaffReportItem[]>([]);
-  const [activities, setActivities] = useState<StaffActivityItem[]>([]);
-  const [activityTotalCount, setActivityTotalCount] = useState<number>(0);
   const [shiftLogs, setShiftLogs] = useState<ShiftLog[]>([]);
 
   // UI & UX states
-  const [activeTab, setActiveTab] = useState<"performance" | "audit" | "shifts">("performance");
+  const [activeTab, setActiveTab] = useState<"performance" | "shifts">("performance");
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
 
   // Filter & Query Parameters state
   const [staffId, setStaffId] = useState<string>("");
   const [role, setRole] = useState<string>("");
-  const [actionType, setActionType] = useState<ActionType>("");
   const [startDate, setStartDate] = useState<string>("");
   const [endDate, setEndDate] = useState<string>("");
 
@@ -77,25 +73,6 @@ export const StaffIntelligenceAnalytics: React.FC = () => {
     }
   }, [restaurantId, staffId, role, startDate, endDate, token]);
 
-  // Fetch Activity Logs
-  const fetchActivityData = useCallback(async () => {
-    try {
-      const params: Record<string, string> = {};
-      if (restaurantId) params.restaurant_id = restaurantId;
-      if (staffId) params.staff_id = staffId;
-      if (actionType) params.action_type = actionType;
-      if (startDate) params.start_date = startDate;
-      if (endDate) params.end_date = endDate;
-
-      const response = await getStaffActivity(params, token);
-      setActivities(response?.results || []);
-      setActivityTotalCount(response?.count || 0);
-    } catch (err) {
-      console.error("Failed to fetch staff activity logs:", err);
-      throw err;
-    }
-  }, [restaurantId, staffId, actionType, startDate, endDate, token]);
-
   // Fetch Shift Logs
   const fetchShiftsData = useCallback(async () => {
     try {
@@ -115,7 +92,6 @@ export const StaffIntelligenceAnalytics: React.FC = () => {
       await Promise.all([
         fetchSummaryData(),
         fetchReportsData(),
-        fetchActivityData(),
         fetchShiftsData(),
       ]);
     } catch (err) {
@@ -128,7 +104,7 @@ export const StaffIntelligenceAnalytics: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [fetchSummaryData, fetchReportsData, fetchActivityData, fetchShiftsData]);
+  }, [fetchSummaryData, fetchReportsData, fetchShiftsData]);
 
   const dispatch = useDispatch();
   const [fetchLoading, setFetchLoading] = useState(false);
@@ -176,12 +152,12 @@ export const StaffIntelligenceAnalytics: React.FC = () => {
       <div className="space-y-6">
         <PageHeader
           title="Staff Report"
-          description="Monitor staff performance reports, audit logs, and shift management in real-time."
+          description="Monitor staff performance reports and shift logs in real-time."
         />
 
         {/* Global Filter Bar */}
         <div className="bg-surface border border-line rounded-md p-5 shadow-md">
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4 items-end">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
             
             {/* Staff Dropdown */}
             <div>
@@ -221,27 +197,6 @@ export const StaffIntelligenceAnalytics: React.FC = () => {
               </select>
             </div>
 
-            {/* Action Type */}
-            <div>
-              <label className="block text-[11px] font-medium leading-[15px] text-ink-secondary mb-1.5 uppercase tracking-wider">
-                Action Type
-              </label>
-              <select
-                value={actionType}
-                onChange={(e) => setActionType(e.target.value as ActionType)}
-                className="w-full h-[40px] px-3 bg-surface border border-line rounded-md text-[14px] text-ink focus:outline-none focus:ring-2 focus:ring-focus-ring focus:border-brand transition-all cursor-pointer"
-              >
-                <option value="">All Actions</option>
-                <option value="order_status_updated">Order Status Updated</option>
-                <option value="order_served">Order Served</option>
-                <option value="order_voided">Order Voided</option>
-                <option value="staff_clocked_in">Staff Clocked In</option>
-                <option value="staff_clocked_out">Staff Clocked Out</option>
-                <option value="staff_role_changed">Staff Role Changed</option>
-                <option value="refund_processed">Refund Processed</option>
-              </select>
-            </div>
-
             {/* Start Date */}
             <div>
               <label className="block text-[11px] font-medium leading-[15px] text-ink-secondary mb-1.5 uppercase tracking-wider">
@@ -271,42 +226,42 @@ export const StaffIntelligenceAnalytics: React.FC = () => {
           </div>
         </div>
 
-        {/* Audit Summary Section */}
+        {/* Summary tiles */}
         {summary && (
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
             
             <div className="bg-surface border border-line rounded-md p-5 shadow-sm">
               <span className="text-[12px] font-medium leading-[17px] text-ink-muted">Total Sales</span>
               <div className="text-[24px] font-semibold tracking-[-0.4px] text-ink mt-1">
-                {summary.total_sales}
+                {formatPrice(summary.total_sales)}
               </div>
             </div>
 
             <div className="bg-surface border border-line rounded-md p-5 shadow-sm">
               <span className="text-[12px] font-medium leading-[17px] text-ink-muted">Total Orders</span>
               <div className="text-[24px] font-semibold tracking-[-0.4px] text-ink mt-1">
-                {summary.total_orders}
+                {formatCount(summary.total_orders)}
               </div>
             </div>
 
             <div className="bg-surface border border-line rounded-md p-5 shadow-sm">
               <span className="text-[12px] font-medium leading-[17px] text-ink-muted">Avg Order Value</span>
               <div className="text-[24px] font-semibold tracking-[-0.4px] text-ink mt-1">
-                {summary.avg_order_value}
+                {formatPrice(summary.avg_order_value)}
               </div>
             </div>
 
             <div className="bg-surface border border-line rounded-md p-5 shadow-sm">
               <span className="text-[12px] font-medium leading-[17px] text-ink-muted">Voided Orders</span>
               <div className="text-[24px] font-semibold tracking-[-0.4px] text-destructive mt-1">
-                {summary.voided_orders}
+                {formatCount(summary.voided_orders)}
               </div>
             </div>
 
             <div className="bg-surface border border-line rounded-md p-5 shadow-sm col-span-2 lg:col-span-1">
               <span className="text-[12px] font-medium leading-[17px] text-ink-muted">Avg Service Time</span>
               <div className="text-[24px] font-semibold tracking-[-0.4px] text-ink mt-1">
-                {summary.avg_service_minutes} <span className="text-[14px] font-normal text-ink-muted">mins</span>
+                {formatDecimal(summary.avg_service_minutes)} <span className="text-[14px] font-normal text-ink-muted">mins</span>
               </div>
             </div>
 
@@ -329,26 +284,9 @@ export const StaffIntelligenceAnalytics: React.FC = () => {
             >
               <span>Staff Performance Reports</span>
               <span className="ml-2 px-2 py-0.5 text-[12px] rounded-full bg-inset text-ink-secondary">
-                {reports.length}
+                {formatCount(reports.length)}
               </span>
               {activeTab === "performance" && (
-                <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary rounded-t-full" />
-              )}
-            </button>
-
-            <button
-              onClick={() => setActiveTab("audit")}
-              className={`pb-3 text-[14px] font-medium transition-all relative ${
-                activeTab === "audit"
-                  ? "text-brand"
-                  : "text-ink-muted hover:text-ink-secondary"
-              }`}
-            >
-              <span>Audit Activities</span>
-              <span className="ml-2 px-2 py-0.5 text-[12px] rounded-full bg-inset text-ink-secondary">
-                {activityTotalCount}
-              </span>
-              {activeTab === "audit" && (
                 <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary rounded-t-full" />
               )}
             </button>
@@ -363,7 +301,7 @@ export const StaffIntelligenceAnalytics: React.FC = () => {
             >
               <span>Shift Logs</span>
               <span className="ml-2 px-2 py-0.5 text-[12px] rounded-full bg-inset text-ink-secondary">
-                {shiftLogs.length}
+                {formatCount(shiftLogs.length)}
               </span>
               {activeTab === "shifts" && (
                 <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-primary rounded-t-full" />
@@ -412,11 +350,11 @@ export const StaffIntelligenceAnalytics: React.FC = () => {
                             <td className="p-3.5 font-medium text-ink">{item.staff_name}</td>
                             <td className="p-3.5 text-ink-secondary">{item.staff_role}</td>
                             <td className="p-3.5 text-ink-secondary">{item.restaurant_name}</td>
-                            <td className="p-3.5 text-ink font-medium">{item.sales_volume}</td>
-                            <td className="p-3.5 text-ink-secondary">{item.orders_handled}</td>
-                            <td className="p-3.5 text-ink-secondary">{item.avg_prep_time_minutes} mins</td>
-                            <td className="p-3.5 text-ink-secondary">{item.order_void_frequency}</td>
-                            <td className="p-3.5 text-ink-secondary">{item.clocked_hours} hrs</td>
+                            <td className="p-3.5 text-ink font-medium">{formatPrice(item.sales_volume)}</td>
+                            <td className="p-3.5 text-ink-secondary">{formatCount(item.orders_handled)}</td>
+                            <td className="p-3.5 text-ink-secondary">{formatDecimal(item.avg_prep_time_minutes)} mins</td>
+                            <td className="p-3.5 text-ink-secondary">{formatDecimal(item.order_void_frequency, 2)}</td>
+                            <td className="p-3.5 text-ink-secondary">{formatDecimal(item.clocked_hours)} hrs</td>
                           </tr>
                         ))
                       )}
@@ -425,51 +363,7 @@ export const StaffIntelligenceAnalytics: React.FC = () => {
                 </div>
               )}
 
-              {/* TAB 2: Audit Activity Logs */}
-              {activeTab === "audit" && (
-                <div className="overflow-x-auto rounded-md border border-line-subtle">
-                  <table className="w-full text-left text-[14px] border-collapse">
-                    <thead>
-                      <tr className="bg-surface border-b border-line-subtle text-ink-muted font-medium">
-                        <th className="p-3.5">Date & Time</th>
-                        <th className="p-3.5">Staff</th>
-                        <th className="p-3.5">Action</th>
-                        <th className="p-3.5">Order</th>
-                        <th className="p-3.5">Table</th>
-                        <th className="p-3.5">Target Staff</th>
-                      </tr>
-                    </thead>
-                    <tbody className="divide-y divide-line-subtle">
-                      {activities.length === 0 ? (
-                        <tr>
-                          <td colSpan={6} className="p-8 text-center text-ink-subtle">
-                            No audit activities recorded.
-                          </td>
-                        </tr>
-                      ) : (
-                        activities.map((act) => (
-                          <tr key={act.id} className="hover:bg-surface transition-colors">
-                            <td className="p-3.5 text-ink-muted">
-                              {new Date(act.created_at).toLocaleString()}
-                            </td>
-                            <td className="p-3.5 font-medium text-ink">{act.staff_name || act.staff}</td>
-                            <td className="p-3.5">
-                              <span className="inline-block px-2.5 py-1 text-[12px] font-medium rounded-full bg-inset-accent text-brand-active">
-                                {act.action_type}
-                              </span>
-                            </td>
-                            <td className="p-3.5 text-ink-secondary">{act.related_order || "-"}</td>
-                            <td className="p-3.5 text-ink-secondary">{act.related_table || "-"}</td>
-                            <td className="p-3.5 text-ink-secondary">{act.related_staff_name || act.related_staff || "-"}</td>
-                          </tr>
-                        ))
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-
-              {/* TAB 3: Shift Logs */}
+              {/* TAB 2: Shift Logs */}
               {activeTab === "shifts" && (
                 <div className="overflow-x-auto rounded-md border border-line-subtle">
                   <table className="w-full text-left text-[14px] border-collapse">
@@ -508,7 +402,7 @@ export const StaffIntelligenceAnalytics: React.FC = () => {
                                 </span>
                               )}
                             </td>
-                            <td className="p-3.5 font-medium text-ink">{shift.total_sales}</td>
+                            <td className="p-3.5 font-medium text-ink">{formatPrice(shift.total_sales)}</td>
                           </tr>
                         ))
                       )}
