@@ -135,7 +135,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // Persist helper
   const persist = (key: string, value: any) =>
-    localStorage.setItem(key, String(value));
+    sessionStorage.setItem(key, String(value));
 
   // ------------------ LOCALSTORAGE UPDATE WRAPPERS ------------------
   const setHasPayoutAccount = (value: boolean) => {
@@ -150,13 +150,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
   // ------------------ RESTORE SESSION ------------------
   useEffect(() => {
-    const storedToken = localStorage.getItem("access_token");
-    const storedEmail = localStorage.getItem("user_email");
-    const storedProfile = localStorage.getItem("user_profile");
-    const storedRestaurants = localStorage.getItem("user_restaurants");
+    const storedToken = sessionStorage.getItem("access_token");
+    const storedEmail = sessionStorage.getItem("user_email");
+    const storedProfile = sessionStorage.getItem("user_profile");
+    const storedRestaurants = sessionStorage.getItem("user_restaurants");
 
-    const storedHasPayout = localStorage.getItem("has_payout_account");
-    const storedHasSubscribed = localStorage.getItem("has_subscribed");
+    const storedHasPayout = sessionStorage.getItem("has_payout_account");
+    const storedHasSubscribed = sessionStorage.getItem("has_subscribed");
 
     if (storedToken && storedEmail) {
       try {
@@ -177,12 +177,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
           if (storedHasSubscribed)
             _setHasSubscribed(storedHasSubscribed === "true");
         } else {
-          localStorage.clear();
+          sessionStorage.clear();
           queryClient.clear();
         }
       } catch (err) {
         console.error("Token decode failed:", err);
-        localStorage.clear();
+        sessionStorage.clear();
         queryClient.clear();
       }
     }
@@ -214,8 +214,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
 
     persist("access_token", accessToken);
     persist("user_email", email);
-    localStorage.setItem("user_profile", JSON.stringify(profile));
-    localStorage.setItem("user_restaurants", JSON.stringify(restaurants));
+    sessionStorage.setItem("user_profile", JSON.stringify(profile));
+    sessionStorage.setItem("user_restaurants", JSON.stringify(restaurants));
     persist("has_payout_account", hasPayoutAccount);
     persist("has_subscribed", hasSubscribed);
   };
@@ -231,14 +231,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({
     _setHasSubscribed(false);
     setIsAuthenticated(false);
 
-    localStorage.clear();
+    // Auth lives in sessionStorage (per tab, so several accounts can be signed
+    // in side by side). Drafts still live in localStorage and were wiped on
+    // logout before the move, so keep doing that.
+    sessionStorage.clear();
+    localStorage.removeItem("rhace_dish_drafts");
+    localStorage.removeItem("rhace_onboarding_draft");
     queryClient.clear();
     resetSessionCaches();
   };
 
   const saveProfile = (profile: UserDataLogin) => {
     setUser(profile);
-    localStorage.setItem("user_profile", JSON.stringify(profile));
+    sessionStorage.setItem("user_profile", JSON.stringify(profile));
   };
 
   // ------------------ PROVIDE CONTEXT ------------------

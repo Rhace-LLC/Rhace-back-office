@@ -13,6 +13,7 @@ import {
 } from "react-router-dom";
 
 import { DashboardLayout } from "@/components/layout/DashboardLayout";
+import DocumentTitle from "./DocumentTitle";
 import { Login } from "@/pages/auth/login";
 import { Dashboard } from "@/pages/dashboard";
 import { TablesPage } from "@/pages/tables";
@@ -205,6 +206,7 @@ function Navigation(): React.JSX.Element {
   return (
     <Router>
       <ScrollToTop />
+      <DocumentTitle />
       <SessionGate>
         <DashboardLayout>
           <MapLocationProvider>

@@ -33,7 +33,7 @@ export const useLogout = () => {
     dispatch(resetSubscriptionState());
     dispatch(clearTableData());
 
-    localStorage.removeItem("user");
+    sessionStorage.removeItem("user");
 
     // Redirect to login page
     navigate("/login");
