@@ -548,6 +548,7 @@ const getWaitersTableAssignments = async (
   return bookiesAxiosInstance(config);
 };
 
+/** @deprecated The UI no longer auto-assigns; see tableAssignment.service. */
 const assignWaitersForTheDay = async (
   data?: any,
   params?: Record<string, string>,

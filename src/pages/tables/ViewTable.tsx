@@ -1,5 +1,4 @@
-import { useStableCallback } from "@/hooks/useStableCallback";
-import React, { useEffect, useState } from "react";
+import React, { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { QrCode, Download } from "lucide-react";
@@ -12,16 +11,12 @@ import { Table as TableItem } from "@/api-services/tableService";
 
 import { RefreshCcw, Table, X, Check, Utensils } from "lucide-react";
 import { useLoading } from "@/contexts/LoadingContext";
-import {
-  //  getWaitersTableAssignments,
-  updateTable,
-} from "@/api-services/menu.service";
+import { updateTable } from "@/api-services/menu.service";
 import { toast } from "sonner";
 import { useDispatch } from "react-redux";
 import { Input } from "@/components/ui/input";
-import { getStaffByRole, Staff } from "@/api-services/staffService";
-//  import { getAllStaff } from "@/api-services/auth.service";
-import { parseError, parseErrorOr } from "@/api-services/utils/parseError";
+import { parseErrorOr } from "@/api-services/utils/parseError";
+import { TableWaiterSection } from "./TableWaiterSection";
 
 export type TableStatus = "free" | "occupied" | "needs_cleaning";
 const StatusLabelToValue: Record<string, TableStatus> = {
@@ -185,57 +180,6 @@ export const ViewTable: React.FC<ViewTableProps> = ({ table }) => {
     }
   };
 
-  const [waiters, setWaiters] = useState<Staff[]>([]);
-  const [waiterReqLoading, setWaiterReqLoading] = useState(false);
-  const [waiterReqError, setWaiterReqError] = useState<string | null>(null);
-
-  const fetchWaiters = useStableCallback(async () => {
-    setWaiterReqLoading(true);
-    setWaiterReqError(null);
-
-    try {
-      const byRole = await getStaffByRole(auth.token, "waiter");
-      setWaiters(byRole);
-    } catch (error) {
-      const errorMessage = parseError(error);
-      setWaiterReqError(
-        errorMessage || "Unable to fetch waiters at the moment"
-      );
-    } finally {
-      setWaiterReqLoading(false);
-    }
-  });
-  /*
-
-  const [waiterAssignmentReqLoading, setWaiterAssignmentReqLoading] =
-    useState(false);
-  const [waiterAssignmentReqError, setWaiterAssignmentReqError] = useState<
-    string | null
-  >(null);
-
-  const fetchWaiterAssignment = async () => {
-    setWaiterAssignmentReqLoading(true);
-    setWaiterAssignmentReqError(null);
-
-    try {
-      const response = await getWaitersTableAssignments({}, {}, auth?.token);
-      return response;
-    } catch (error) {
-      const errorMessage = parseError(error);
-      setWaiterAssignmentReqError(
-        errorMessage || "Unable to fetch waiters at the moment"
-      );
-      throw error;
-    } finally {
-      setWaiterAssignmentReqLoading(false);
-    }
-  };
-*/
-
-  useEffect(() => {
-    fetchWaiters();
-  }, [fetchWaiters]); // <-- run only once
-
   return (
     <div className="space-y-4 pt-5">
       <Tabs defaultValue="overview" className="w-full space-y-4">
@@ -281,6 +225,8 @@ export const ViewTable: React.FC<ViewTableProps> = ({ table }) => {
             </div>
           </div>
 
+          <TableWaiterSection table={table} variant="sheet" />
+
           {/* Actions */}
           <div className="grid grid-cols-2 gap-3 space-y-2 pt-5">
             <Button
@@ -298,75 +244,6 @@ export const ViewTable: React.FC<ViewTableProps> = ({ table }) => {
             </Button>
           </div>
           <div className="my-5 border-t border-line" />
-          <div className="hidden w-full">
-            {/* Header */}
-            <div className="mb-6">
-              <h3 className="text-xl font-semibold tracking-tight text-ink">
-                Waiter Assignment
-              </h3>
-              <p className="mt-1 text-sm text-ink-secondary">
-                Assign available waiters to tables to manage service flow and
-                improve customer experience.
-              </p>
-            </div>
-
-            {/* Loading state */}
-            {waiterReqLoading && (
-              <div className="rounded-md border border-line bg-surface p-4 text-sm text-ink-secondary">
-                Loading waiters…
-              </div>
-            )}
-
-            {/* Error state */}
-            {!waiterReqLoading && waiterReqError && (
-              <div className="rounded-md border border-danger-line bg-danger-soft p-4">
-                <p className="text-sm text-danger">{waiterReqError}</p>
-                <button
-                  onClick={fetchWaiters}
-                  className="mt-3 inline-flex items-center rounded-md bg-danger px-4 py-2 text-sm font-medium text-white transition hover:bg-danger-strong"
-                >
-                  Retry
-                </button>
-              </div>
-            )}
-            {/* Body */}
-            {!waiterReqLoading && !waiterReqError && (
-              <div className="space-y-3">
-                {waiters.length === 0 ? (
-                  <p className="text-sm text-ink-muted">
-                    No waiters available.
-                  </p>
-                ) : (
-                  waiters.map((waiter) => (
-                    <div
-                      key={waiter.id}
-                      className="flex items-center justify-between rounded-md border border-line bg-surface p-4"
-                    >
-                      {/* Waiter Info */}
-                      <div>
-                        <p className="font-medium text-ink">
-                          {waiter.full_name}
-                        </p>
-                        <p className="text-sm text-ink-secondary">
-                          {waiter.email} • {waiter.phone}
-                        </p>
-                      </div>
-
-                      {/* Action */}
-                      <button
-                        onClick={() => {
-                          // assign waiter to table logic here
-                        }}
-                        className="rounded-md bg-ink px-4 py-2 text-sm font-medium text-white transition hover:bg-ink-secondary"
-                      >
-                        Assign to table
-                      </button>
-                    </div>
-                  ))
-                )}
-              </div>
-            )}
-          </div>
         </TabsContent>
 
         {/* --- QR TAB --- */}

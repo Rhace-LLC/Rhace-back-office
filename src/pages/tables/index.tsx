@@ -11,16 +11,30 @@ import { Pagination } from "@/components/pagination";
 import { TABLE_LIST_KEY, useTableData } from "./useTableData";
 import { Button } from "@/components/ui/button";
 import { RefreshCcw, Plus } from "lucide-react";
-import { useTableAssignments } from "./useTableAssignments";
+import { useAuth } from "@/contexts/AuthContext";
+import { TableAssignmentsProvider } from "./TableAssignmentsContext";
+import { useTableAssignmentsContext } from "./useTableAssignmentsContext";
 
 /**
- * Table management page — floor layout only.
- * Waiter assignment lives on its own route (`/tables/waiter-assignment`).
+ * Table management page: floor layout, with each table's waiter for today.
+ * The by-waiter overview lives at `/tables/waiter-assignment`.
  */
 /** Tables per page (divisible by 2 and 3 so grid rows stay full). */
 const PAGE_SIZE = 9;
 
 export function TablesPage() {
+  return (
+    <TableAssignmentsProvider>
+      <TablesContent />
+    </TableAssignmentsProvider>
+  );
+}
+
+function TablesContent() {
+  const auth = useAuth();
+  const canManage = auth.isOwner || auth.isAdmin;
+  const { fetchAssignments } = useTableAssignmentsContext();
+
   const [addTableOpen, setAddTableOpen] = useState(false);
 
   const [page, setPage] = useState(1);
@@ -41,9 +55,6 @@ export function TablesPage() {
     [allTables, page]
   );
 
-  // Read-only: used to badge each table with its assigned waiter.
-  const { tableWaiterMap } = useTableAssignments();
-
   // Fetch once; the list is kept in the store afterwards.
   useEffect(() => {
     if (!allTables) fetchAllData();
@@ -58,13 +69,23 @@ export function TablesPage() {
     <PageContainer>
       <PageHeader
         title="Tables"
-        description="Click on any table to view details and manage assignments"
+        description={
+          canManage
+            ? "Click on any table to view details. Assign today's waiter from each card."
+            : "Click on any table to view details."
+        }
         actions={
           <>
             <Button onClick={() => setAddTableOpen(true)}>
               <Plus /> Add Table
             </Button>
-            <Button variant="outline" onClick={fetchAllData}>
+            <Button
+              variant="outline"
+              onClick={() => {
+                fetchAllData();
+                fetchAssignments();
+              }}
+            >
               <RefreshCcw /> Refresh
             </Button>
           </>
@@ -85,7 +106,7 @@ export function TablesPage() {
       >
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {toShow.map((table) => (
-            <TableCard key={table.id} table={table} waiterName={tableWaiterMap[table.id]} />
+            <TableCard key={table.id} table={table} />
           ))}
         </div>
       </ContentHOC>

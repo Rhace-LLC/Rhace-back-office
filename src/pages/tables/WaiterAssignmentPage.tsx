@@ -1,9 +1,11 @@
 import { ListSkeleton } from "@/components/ui/loading-skeletons";
-import { Loader2 } from "lucide-react";
+import { RefreshCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PageContainer, PageHeader } from "@/components/layout/PageHeader";
 import { useAuth } from "@/contexts/AuthContext";
-import { useTableAssignments } from "./useTableAssignments";
+import { TableAssignmentList } from "./_component/TableAssignmentList";
+import { TableAssignmentsProvider } from "./TableAssignmentsContext";
+import { useTableAssignmentsContext } from "./useTableAssignmentsContext";
 import { WaiterAssignmentView } from "./WaiterAssignmentView";
 
 /**
@@ -11,18 +13,23 @@ import { WaiterAssignmentView } from "./WaiterAssignmentView";
  * Reachable at `/tables/waiter-assignment`.
  */
 export function WaiterAssignmentPage() {
+  return (
+    <TableAssignmentsProvider>
+      <WaiterAssignmentContent />
+    </TableAssignmentsProvider>
+  );
+}
+
+function WaiterAssignmentContent() {
   const auth = useAuth();
 
   const {
     assignments,
     loading,
     error,
-    setupLoading,
-    setupError,
     userAssignment,
     fetchAssignments,
-    setUpForToday,
-  } = useTableAssignments({ autoAssignOnEmpty: true });
+  } = useTableAssignmentsContext();
 
   const canManage = auth.isOwner || auth.isAdmin;
 
@@ -32,17 +39,13 @@ export function WaiterAssignmentPage() {
         title={canManage ? "Waiter Assignment" : "My Table Assignment"}
         description={
           canManage
-            ? "Assign waiters to tables, track shifts, and prepare for today’s service."
+            ? "Assign a waiter to each table for today. You can change assignments any time."
             : "The tables you are looking after today."
         }
         actions={
           canManage && (
-            <Button
-              onClick={setUpForToday}
-              disabled={setupLoading || assignments.length > 0}
-            >
-              {setupLoading && <Loader2 className="animate-spin" />}
-              {setupLoading ? "Setting up..." : "Setup for Today"}
+            <Button variant="outline" onClick={fetchAssignments}>
+              <RefreshCcw /> Refresh
             </Button>
           )
         }
@@ -51,7 +54,7 @@ export function WaiterAssignmentPage() {
       {/* Waiters only see their own shift. */}
       {auth.isWaiter && (
         <WaiterAssignmentView
-          onRefresh={() => fetchAssignments(true)}
+          onRefresh={fetchAssignments}
           assignment={userAssignment}
           isLoading={loading}
         />
@@ -61,19 +64,11 @@ export function WaiterAssignmentPage() {
       {canManage && (
         <>
 
-          {setupError && (
-            <div className="flex flex-col gap-3 rounded-md border border-danger-line bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-danger">{setupError}</p>
-              <button
-                onClick={setUpForToday}
-                className="flex-shrink-0 cursor-pointer rounded-md bg-danger px-4 py-2 text-sm font-medium text-white transition hover:bg-danger-strong"
-              >
-                Retry
-              </button>
-            </div>
-          )}
+          <TableAssignmentList />
 
           <div className="space-y-3">
+            <h2 className="text-lg font-semibold text-ink">By waiter</h2>
+
             {loading && (
               <ListSkeleton rows={3} label="Loading waiter assignments…" />
             )}
@@ -82,7 +77,7 @@ export function WaiterAssignmentPage() {
               <div className="flex flex-col gap-3 rounded-md border border-danger-line bg-danger-soft p-4 sm:flex-row sm:items-center sm:justify-between">
                 <p className="text-sm text-danger">{error}</p>
                 <button
-                  onClick={() => fetchAssignments(true)}
+                  onClick={fetchAssignments}
                   className="flex-shrink-0 cursor-pointer rounded-md bg-danger px-4 py-2 text-sm font-medium text-white transition hover:bg-danger-strong"
                 >
                   Retry

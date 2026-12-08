@@ -10,14 +10,14 @@ import {
 import clsx from "clsx";
 import GenericSheet from "@/components/generic_sheet_overlay";
 import { ViewTable } from "./ViewTable";
+import { TableWaiterSection } from "./TableWaiterSection";
 import { Table } from "@/api-services/tableService";
 
 interface TableCardProps {
   table: Table;
-  waiterName?: string | null;
 }
 
-export const TableCard: React.FC<TableCardProps> = ({ table, waiterName }) => {
+export const TableCard: React.FC<TableCardProps> = ({ table }) => {
   const [viewOpen, setViewOpen] = useState(false);
 
   const {
@@ -95,15 +95,7 @@ export const TableCard: React.FC<TableCardProps> = ({ table, waiterName }) => {
             </div>
           </div>
 
-          {/* Waiter */}
-          <div className="mt-3 rounded-md bg-inset-accent p-3">
-            <span className="text-xs font-semibold tracking-wide text-brand-active uppercase">
-              Waiter
-            </span>
-            <span className="block text-sm font-bold text-brand-active">
-              {waiterName || "No waiter assigned for today"}
-            </span>
-          </div>
+          <TableWaiterSection table={table} variant="card" />
         </CardContent>
 
         <CardFooter className="flex flex-col gap-2 p-2">

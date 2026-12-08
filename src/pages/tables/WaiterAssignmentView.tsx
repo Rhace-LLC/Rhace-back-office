@@ -8,7 +8,6 @@ import {
   Hash,
   RefreshCcw,
 } from "lucide-react";
-import { useEffect, useState } from "react";
 import { StaffShiftWidget } from "./_component/ShiftClockinWidget";
 
 interface WaiterAssignmentViewProps {
@@ -20,17 +19,8 @@ interface WaiterAssignmentViewProps {
 export const WaiterAssignmentView = ({
   assignment,
   onRefresh,
-  isLoading: externalLoading = false,
+  isLoading: isRefreshing = false,
 }: WaiterAssignmentViewProps) => {
-  const [loading, setLoading] = useState(false);
-
-  // Sync internal state when assignment prop settles
-  useEffect(() => {
-    setLoading(false);
-  }, [assignment]);
-
-  const isRefreshing = loading || externalLoading;
-
   return (
     <div className="space-y-6">
       {/* Shift Widget is placed outside conditional checks so staff can always manage shift status */}
@@ -55,10 +45,7 @@ export const WaiterAssignmentView = ({
             Contact Floor Manager For Your Assignment.
           </button>
           <button
-            onClick={() => {
-              setLoading(true);
-              onRefresh();
-            }}
+            onClick={onRefresh}
             disabled={isRefreshing}
             className={cn(
               "group mt-6 flex items-center gap-2 rounded-md px-4 py-2 text-[13px] font-bold tracking-tight transition-all active:scale-95",
